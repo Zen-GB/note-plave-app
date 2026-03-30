@@ -1,0 +1,407 @@
+window.onload = () => {
+/**
+ * 1. KHAI BÁO BIẾN VÀ CẤU HÌNH BAN ĐẦU
+ */
+const pet = document.getElementById('pet');
+const mainBody = document.getElementById('mainBody');
+const noteInput = document.getElementById('noteInput');
+const addBtn = document.getElementById('addBtn');
+const noteList = document.getElementById('noteList');
+
+/**
+ * =========================================================
+ * SCRIPT.JS - HỆ SINH THÁI NHIỀU LOÀI PET KHÁC NHU
+ * =========================================================
+ */
+
+// --- 1. CẤU HÌNH VÀ THƯ VIỆN CÁC LOÀI PET ---
+
+// ĐỊNH NGHĨA CÁC LOÀI PET KHÁC NHAU (Pet Species Array)
+// Mỗi loài có một bộ GIF riêng cho 3 trạng thái.
+const petSpeciesLibrary = [
+    {
+        name: "Yejun",
+        walk: "images/Yejun Sticker by gossekidd.gif",
+        climb: "images/Yejun Sticker by gossekidd.gif",
+        drag: "images/Yejun Sticker by gossekidd.gif"
+    },
+    {
+        name: "Noah",
+        walk: "images/Noah Sticker by gossekidd.gif",
+        climb: "images/Noah Sticker by gossekidd.gif",
+        drag: "images/Noah Sticker by gossekidd.gif"
+    },
+    {
+        name: "Bamby",
+        walk: "images/Bamby Sticker by gossekidd.gif",
+        climb: "images/Bamby Sticker by gossekidd.gif",
+        drag: "images/Bamby Sticker by gossekidd.gif"
+    },
+    {
+        name: "Eunho",
+        walk: "images/Eunho Sticker by gossekidd.gif",
+        climb: "images/Eunho Sticker by gossekidd.gif",
+        drag: "images/Eunho Sticker by gossekidd.gif"
+    },
+    {
+        name: "Hamin",
+        walk: "images/Hamin Sticker by gossekidd.gif",
+        climb: "images/Hamin Sticker by gossekidd.gif",
+        drag: "images/Hamin Sticker by gossekidd.gif"
+    }
+    // Bạn có thể thêm nhiều loài khác vào đây...
+];
+
+const petConfig = {
+    totalPets: 5,      // Tổng số lượng pet bạn muốn tạo ra
+    baseSpeed: 1.5,
+    petSize: 70,
+    randomFactor: 0.5
+};
+
+let petsArray = [];
+let draggedPet = null;
+let dragStartX = 0;
+let dragStartY = 0;
+
+
+// --- 2. CÁC HÀM TIỆN ÍCH (HELPER FUNCTIONS) ---
+function getRandom(min, max) { return Math.random() * (max - min) + min; }
+function getRandomItem(array) { return array[Math.floor(Math.random() * array.length)]; }
+
+
+// --- 3. LOGIC TẠO VÀ KHỞI TẠO PET (NÂNG CẤP) ---
+
+function createPet() {
+    // A. CHỌN NGẪU NHIÊN MỘT LOÀI PET TỪ THƯ VIỆN
+    const species = getRandomItem(petSpeciesLibrary);
+    
+    // B. Tạo phần tử HTML cho pet
+    const petEl = document.createElement('img');
+    petEl.classList.add('pet-sprite');
+    petEl.alt = species.name; // Đặt tên loài vào alt để dễ phân biệt
+    petEl.src = species.walk;  // GIF mặc định khi mới sinh ra
+    
+    // Thêm hiệu ứng hiện dần khi ảnh load xong
+    petEl.onload = () => petEl.classList.add('loaded');
+    
+    // C. Gắn sự kiện kéo thả
+    setupDragEvents(petEl);
+    
+    document.body.appendChild(petEl);
+    
+    // D. Khởi tạo đối tượng dữ liệu cho pet (LƯU TRỮ THÔNG TIN LOÀI)
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const size = petConfig.petSize;
+    
+    const petData = {
+        element: petEl,
+        species: species,       // LƯU TOÀN BỘ THÔNG TIN LOÀI (bao gồm cả bộ GIF)
+        
+        x: getRandom(0, ww - size),
+        y: wh - size,
+        
+        vx: (getRandom(0, 1) > 0.5 ? 1 : -1) * petConfig.baseSpeed * getRandom(1 - petConfig.randomFactor, 1 + petConfig.randomFactor),
+        vy: 0,
+        
+        currentEdge: "bottom",
+        isAutoMoving: true,
+        currentGifType: "walk",
+        id: Date.now() + Math.random()
+    };
+    
+    return petData;
+}
+
+
+// --- 4. HÀM THAY ĐỔI GIF VÀ XOAY (SỬ DỤNG GIF CỦA ĐÚNG LOÀI) ---
+
+function updatePetGifAndRotation(pet) {
+    let gifType = "walk";
+    let rotation = "0deg";
+    let scaleX = pet.vx > 0 ? 1 : -1;
+    
+    switch (pet.currentEdge) {
+        case "bottom":
+            gifType = "walk";
+            rotation = `rotate(0deg) scaleX(${scaleX})`;
+            break;
+        case "right":
+            gifType = "climb";
+            rotation = `rotate(-90deg) scaleX(${pet.vy < 0 ? 1 : -1})`;
+            break;
+        case "top":
+            gifType = "walk";
+            rotation = `rotate(180deg) scaleX(${pet.vx > 0 ? -1 : 1})`;
+            break;
+        case "left":
+            gifType = "climb";
+            rotation = `rotate(90deg) scaleX(${pet.vy > 0 ? 1 : -1})`;
+            break;
+    }
+    
+    // CHÚ Ý: pet.species[gifType] sẽ lấy đúng GIF của loài vật đó
+    if (pet.currentGifType !== gifType) {
+        pet.element.src = pet.species[gifType]; // DÙNG GIF CỦA ĐÚNG LOÀI
+        pet.currentGifType = gifType;
+    }
+    
+    pet.element.style.transform = rotation;
+}
+
+
+// --- 5. LOGIC DI CHUYỂN NGẪU NHIÊN (CORE LOGIC) ---
+
+function movePet(pet) {
+    if (!pet.isAutoMoving) return; // Nếu đang bị kéo thì không chạy hàm này
+
+    const size = petConfig.petSize;
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+
+    // Cập nhật vị trí dựa trên tốc độ
+    pet.x += pet.vx;
+    pet.y += pet.vy;
+
+    /**
+     * LOGIC NAM CHÂM & BÁM BIÊN: Bắt pet luôn đi sát tường
+     */
+    if (pet.currentEdge === "bottom") {
+        pet.y = wh - size; // Ép sát đất
+        // Chạm góc hoặc có tỷ lệ nhỏ tự "leo lên"
+        if (pet.x + size >= ww || pet.x <= 0) {
+            handleCollision(pet);
+        } else if (getRandom(0, 1000) < 1) { // 0.1% cơ hội tự quay đầu
+             pet.vx = -pet.vx;
+        }
+    } 
+    else if (pet.currentEdge === "right") {
+        pet.x = ww - size; // Ép sát lề phải
+        if (pet.y + size >= wh || pet.y <= 0) {
+            handleCollision(pet);
+        } else if (getRandom(0, 1000) < 1) { // 0.1% cơ hội tự quay đầu
+             pet.vy = -pet.vy;
+        }
+    } 
+    else if (pet.currentEdge === "top") {
+        pet.y = 0; // Ép sát trần
+        if (pet.x + size >= ww || pet.x <= 0) {
+            handleCollision(pet);
+        } else if (getRandom(0, 1000) < 1) { // 0.1% cơ hội tự quay đầu
+             pet.vx = -pet.vx;
+        }
+    } 
+    else if (pet.currentEdge === "left") {
+        pet.x = 0; // Ép sát lề trái
+        if (pet.y + size >= wh || pet.y <= 0) {
+            handleCollision(pet);
+        } else if (getRandom(0, 1000) < 1) { // 0.1% cơ hội tự quay đầu
+             pet.vy = -pet.vy;
+        }
+    }
+
+    // Đảm bảo pet không bao giờ đi ra ngoài màn hình
+    pet.x = Math.max(0, Math.min(ww - size, pet.x));
+    pet.y = Math.max(0, Math.min(wh - size, pet.y));
+
+    // Cập nhật GIF, xoay và vị trí lên giao diện
+    updatePetGifAndRotation(pet);
+    pet.element.style.left = pet.x + 'px';
+    pet.element.style.top = pet.y + 'px';
+}
+
+// Hàm xử lý khi chạm góc: Quyết định hướng đi tiếp theo NGẪU NHIÊN
+function handleCollision(pet) {
+    const ww = window.innerWidth;
+    const wh = window.innerHeight;
+    const size = petConfig.petSize;
+    const speed = petConfig.baseSpeed * getRandom(1 - petConfig.randomFactor, 1 + petConfig.randomFactor);
+    
+    // Danh sách các cạnh có thể đi tiếp từ vị trí hiện tại
+    let possibleEdges = [];
+    
+    if (pet.x <= 0) possibleEdges.push("left");
+    if (pet.x + size >= ww) possibleEdges.push("right");
+    if (pet.y <= 0) possibleEdges.push("top");
+    if (pet.y + size >= wh) possibleEdges.push("bottom");
+    
+    // Loại bỏ cạnh hiện tại để bắt nó phải đổi hướng
+    possibleEdges = possibleEdges.filter(e => e !== pet.currentEdge);
+    
+    if (possibleEdges.length === 0) {
+        // Nếu không có lối thoát (lỗi logic), bắt nó quay đầu
+        pet.vx = -pet.vx;
+        pet.vy = -pet.vy;
+        return;
+    }
+    
+    // Chọn ngẫu nhiên một cạnh mới để đi tiếp
+    pet.currentEdge = getRandomItem(possibleEdges);
+    
+    // Cập nhật tốc độ dựa trên cạnh mới
+    switch (pet.currentEdge) {
+        case "bottom": pet.vx = speed * (getRandom(0,1) > 0.5 ? 1 : -1); pet.vy = 0; break;
+        case "right": pet.vx = 0; pet.vy = speed * (getRandom(0,1) > 0.5 ? 1 : -1); break;
+        case "top": pet.vx = speed * (getRandom(0,1) > 0.5 ? 1 : -1); pet.vy = 0; break;
+        case "left": pet.vx = 0; pet.vy = speed * (getRandom(0,1) > 0.5 ? 1 : -1); break;
+    }
+}
+
+
+// --- 6. VÒNG LẶP CHÍNH (GAME LOOP) ---
+
+function petsGameLoop() {
+    // Duyệt qua mảng và cho từng con pet di chuyển
+    petsArray.forEach(movePet);
+    // Yêu cầu trình duyệt gọi lại hàm này khi có frame hình mới (tốt hơn setInterval)
+    requestAnimationFrame(petsGameLoop);
+}
+
+
+// --- 7. TƯƠNG TÁC KÉO THẢ (DÙNG CHUNG CHO MẢNG) ---
+
+function setupDragEvents(petElement) {
+    petElement.onmousedown = (e) => {
+        const petData = petsArray.find(p => p.element === petElement);
+        if (!petData) return;
+        
+        draggedPet = petData;
+        isDragging = true;
+        draggedPet.isAutoMoving = false;
+        
+        // DÙNG GIF 'DRAG' CỦA ĐÚNG LOÀI
+        draggedPet.element.src = draggedPet.species.drag; 
+        
+        draggedPet.element.style.transition = "none";
+        draggedPet.element.style.transform = "rotate(0deg) scale(1.2)";
+        draggedPet.element.style.zIndex = "100";
+        
+        dragStartX = e.clientX - draggedPet.x;
+        dragStartY = e.clientY - draggedPet.y;
+    };
+}
+
+window.onmousemove = (e) => {
+    if (isDragging && draggedPet) {
+        // Cập nhật vị trí pet data
+        draggedPet.x = e.clientX - dragStartX;
+        draggedPet.y = e.clientY - dragStartY;
+        
+        // Áp dụng vị trí lên element
+        draggedPet.element.style.left = draggedPet.x + 'px';
+        draggedPet.element.style.top = draggedPet.y + 'px';
+    }
+};
+
+window.onmouseup = () => {
+    if (isDragging && draggedPet) {
+        isDragging = false;
+        draggedPet.element.style.transition = "transform 0.1s linear, opacity 0.3s ease";
+        draggedPet.element.style.scale = "1";
+        draggedPet.element.style.zIndex = "5"; // Trả về z-index cũ
+        
+        // LOGIC NAM CHÂM: Tìm cạnh gần nhất để bám vào
+        const ww = window.innerWidth;
+        const wh = window.innerHeight;
+        const size = petConfig.petSize;
+        const dist = {
+            left: draggedPet.x,
+            right: ww - (draggedPet.x + size),
+            top: draggedPet.y,
+            bottom: wh - (draggedPet.y + size)
+        };
+        
+        let min = Math.min(dist.left, dist.right, dist.top, dist.bottom);
+        
+        if (min === dist.bottom) draggedPet.currentEdge = "bottom";
+        else if (min === dist.right) draggedPet.currentEdge = "right";
+        else if (min === dist.top) draggedPet.currentEdge = "top";
+        else draggedPet.currentEdge = "left";
+        
+        // Cập nhật hướng và GIF ban đầu sau khi thả
+        handleCollision(draggedPet); // Dùng lại hàm chạm góc để reset tốc độ
+        updatePetGifAndRotation(draggedPet);
+        
+        draggedPet.isAutoMoving = true;
+        draggedPet = null; // Reset biến kéo thả
+    }
+};
+
+
+// --- 8. KHỞI CHẠY KHI LOAD TRANG (INITIALIZATION) ---
+
+window.onload = () => {
+    // Tạo nhiều pet theo cấu hình và thêm vào mảng
+    for (let i = 0; i < petConfig.totalPets; i++) {
+        petsArray.push(createPet());
+    }
+    
+    // Bắt đầu vòng lặp game
+    requestAnimationFrame(petsGameLoop);
+    
+    // Khởi tạo Note App và Theme Selector (Giữ nguyên logic cũ của bạn)
+    // window.changeTheme(...)
+    // window.renderNotes(...)
+    // ...
+};
+
+/**
+ * 4. QUẢN LÝ GHI CHÚ (NOTES) VÀ LOCALSTORAGE
+ */
+// Khởi tạo danh sách từ bộ nhớ (Dùng JSON.parse để chuyển chuỗi thành mảng)
+let notes = JSON.parse(localStorage.getItem('colorNotes')) || [];
+
+function renderNotes() {
+    noteList.innerHTML = ''; // Xóa trắng danh sách cũ trước khi vẽ lại
+    notes.forEach((note, index) => {
+        const li = document.createElement('li');
+        // Nội dung HTML cho từng dòng note
+        li.innerHTML = `
+            <span>${note.text}</span>
+            <span class="delete-btn" onclick="deleteNote(${index})">✕</span>
+        `;
+        noteList.appendChild(li);
+    });
+    // Lưu dữ liệu vào bộ nhớ (Dùng JSON.stringify để chuyển mảng thành chuỗi)
+    localStorage.setItem('colorNotes', JSON.stringify(notes));
+}
+
+addBtn.onclick = () => {
+    const text = noteInput.value.trim(); // .trim() để bỏ khoảng trắng thừa
+    if (text !== "") {
+        notes.push({ text: text, completed: false });
+        noteInput.value = ''; // Xóa ô nhập sau khi thêm
+        renderNotes();
+    }
+};
+
+window.deleteNote = (index) => {
+    //if (confirm("Xóa ghi chú này?")) {
+        notes.splice(index, 1); // Xóa phần tử tại vị trí index
+        renderNotes();
+    //}
+};
+
+/**
+ * 5. QUẢN LÝ GIAO DIỆN (THEMES)
+ */
+
+window.changeTheme = function(value, type) {
+    const mainBody = document.getElementById('mainBody');
+    if (type === 'color') {
+        mainBody.style.backgroundImage = 'none';
+        mainBody.style.backgroundColor = value;
+    } else {
+        mainBody.style.backgroundImage = `url('${value}')`;
+        mainBody.style.backgroundSize = 'cover';
+    }
+    // Lưu lại lựa chọn vào máy người dùng
+    localStorage.setItem('appTheme', JSON.stringify({ value, type }));
+};
+
+// Khởi chạy khi load trang
+const savedTheme = JSON.parse(localStorage.getItem('appTheme'));
+if (savedTheme) changeTheme(savedTheme.value, savedTheme.type);
+renderNotes();
+};

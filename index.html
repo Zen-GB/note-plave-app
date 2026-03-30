@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Ghi chú</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="mainBody">
+
+    <div id="sidebar">
+        <div class="theme-selector">
+            <div class="theme-row">
+                <div class="row-content">
+                    <button class="theme-btn" style="background: #f0f2f5;" onclick="changeTheme('#f0f2f5', 'color')"></button>
+                    <button class="theme-btn" style="background: #faedcb;" onclick="changeTheme('#faedcb', 'color')"></button>
+                    <button class="theme-btn" style="background: #c9e4de;" onclick="changeTheme('#c9e4de', 'color')"></button>
+                    <button class="theme-btn" style="background: #c6def1;" onclick="changeTheme('#c6def1', 'color')"></button>
+                    <button class="theme-btn" style="background: #dbcdf0;" onclick="changeTheme('#dbcdf0', 'color')"></button>
+                    <button class="theme-btn" style="background: #f2c6de;" onclick="changeTheme('#f2c6de', 'color')"></button>
+                    <button class="theme-btn" style="background: #f49595;" onclick="changeTheme('#f49595', 'color')"></button>
+                </div>
+            </div>
+
+            <div class="theme-row">
+                <div class="row-content">
+                    <button class="theme-btn" style="background-image: url('images/bg1.jfif');" onclick="window.changeTheme('images/bg1.jfif', 'image')"></button>
+                    <button class="theme-btn" style="background-image: url('images/bg2.jfif');" onclick="window.changeTheme('images/bg2.jfif', 'image')"></button>
+                    <button class="theme-btn" style="background-image: url('images/bg3.jfif');" onclick="window.changeTheme('images/bg3.jfif', 'image')"></button>
+                    <button class="theme-btn" style="background-image: url('images/bg4.jfif');" onclick="window.changeTheme('images/bg4.jfif', 'image')"></button>
+                </div>
+                </div>
+            </div>
+    </div>
+
+
+    <div class="container">
+        <h2 style="text-align: center; margin-top: 0;">Ghi Chú</h2>
+        <div class="input-group">
+            <input type="text" id="noteInput" placeholder="Hôm nay bạn thế nào?">
+            <button id="addBtn">Lưu</button>
+        </div>
+        <ul id="noteList"></ul>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

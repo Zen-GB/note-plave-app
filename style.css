@@ -1,0 +1,176 @@
+﻿/* style.css - Bản tối ưu hóa */
+
+/* 1. KHAI BÁO BIẾN (VARIABLES) - Giúp quản lý thông số tập trung */
+:root {
+    --primary-bg: #f0f2f5;           /* Màu nền mặc định */
+    --glass-bg: rgba(255, 255, 255, 0.9); /* Màu trắng trong suốt cho khung */
+    --shadow: 0 8px 32px rgba(0,0,0,0.15); /* Đổ bóng chuẩn */
+    --radius-lg: 20px;               /* Bo góc lớn */
+    --radius-sm: 10px;               /* Bo góc nhỏ */
+    --pet-size: 150px;                /* Kích thước của Pet */
+}
+
+/* 2. THIẾT LẬP CHUNG (RESET & BASE) */
+* {
+    box-sizing: border-box;         /* Đảm bảo padding không làm tăng kích thước phần tử */
+}
+
+html, body {
+    /* Ngăn chặn thanh cuộn ở cả chiều ngang và chiều dọc */
+    overflow: hidden; 
+    
+    /* Đảm bảo chiều cao luôn khớp với màn hình */
+    height: 100%;
+    width: 100%;
+    margin: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;         /* Xếp Sidebar trên, Container dưới */
+    align-items: center;            /* Căn giữa theo chiều ngang */
+    background-color: var(--primary-bg);
+    background-size: cover;         /* Hình nền phủ kín màn hình */
+    background-position: center;    /* Tâm hình nền ở giữa */
+    background-repeat: no-repeat;
+    background-attachment: fixed;   /* Hình nền đứng yên khi cuộn trang */
+    overflow-x: hidden;             /* Chặn thanh cuộn ngang nếu Pet chạy quá đà */
+    overflow-y: auto;
+}
+
+/* 3. SIDEBAR (BỘ CHỌN THEME) */
+#sidebar {
+    width: 90%;
+    max-width: 450px;
+    background: var(--glass-bg);
+    padding: 15px;
+    border-radius: var(--radius-lg) var(--radius-lg) 5px 5px; /* Bo góc trên để khớp với Container */
+    box-shadow: var(--shadow);
+    margin-bottom: 5px;             /* Khoảng cách nhỏ với Note bên dưới */
+    backdrop-filter: blur(10px);    /* Hiệu ứng kính mờ */
+    text-align: center;
+    z-index: 10;                    /* Nằm trên Pet */
+}
+
+.theme-row {
+    margin-bottom: 10px;
+}
+
+.row-content {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;              /* Luôn nằm trên một hàng ngang */
+    overflow-x: auto;               /* Cho phép lướt ngang nếu quá nhiều màu */
+}
+
+.theme-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.2s;     /* Hiệu ứng phóng to mượt mà */
+    flex-shrink: 0;                 /* Không bị bóp méo khi hàng quá chật */
+}
+
+.theme-btn:hover {
+    transform: scale(1.15);         /* Phóng to 15% khi di chuột */
+    border-color: #333;
+}
+
+/* 4. CONTAINER GHI CHÚ (NOTE APP) */
+.container {
+    width: 90%;
+    max-width: 450px;
+    background: var(--glass-bg);
+    padding: 25px;
+    border-radius: 5px 5px var(--radius-lg) var(--radius-lg); /* Bo góc dưới */
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    z-index: 10;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+input#noteInput {
+    flex: 1;                        /* Chiếm hết phần không gian trống */
+    padding: 12px;
+    border: 2px solid #eee;
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: 0.3s;
+}
+
+input#noteInput:focus {
+    border-color: #007bff;          /* Đổi màu viền khi đang nhập */
+}
+
+button#addBtn {
+    padding: 10px 20px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-weight: bold;
+}
+
+ul#noteList {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+    max-height: 300px;
+    overflow-y: auto;               /* Hiển thị thanh cuộn dọc nếu note quá dài */
+}
+
+ul#noteList li {
+    display: flex;
+    justify-content: space-between; /* Đẩy chữ sang trái, nút xóa sang phải */
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.delete-btn {
+    color: #ff4d4d;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* 5. HỆ THỐNG PET (THE PETS) */
+.pet-sprite {
+    position: absolute;
+    width: var(--pet-size);
+    height: var(--pet-size);
+    cursor: move;                   /* Hiển thị biểu tượng bàn tay khi di chuột */
+    z-index: 5;                     /* Nằm dưới Note và Sidebar */
+    user-select: none;              /* Ngăn bôi đen ảnh khi kéo thả */
+    -webkit-user-drag: none;        /* Chặn trình duyệt tự kéo ảnh */
+    transition: transform 0.1s linear, opacity 0.3s ease;
+    opacity: 0;                     /* Mặc định ẩn để tránh hiện ảnh lỗi trước khi load */
+}
+
+.pet-sprite.loaded {
+    opacity: 1;                     /* Hiện ra mượt mà sau khi JavaScript báo load xong */
+}
+
+/* 6. RESPONSIVE (DÀNH CHO ĐIỆN THOẠI) */
+@media (max-width: 600px) {
+    .container, #sidebar {
+        width: 95%;                 /* Mở rộng ra một chút trên màn hình nhỏ */
+    }
+    
+    body {
+        padding-top: 10px;
+    }
+}
